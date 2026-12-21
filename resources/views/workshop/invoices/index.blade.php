@@ -6,9 +6,17 @@
 
 @section('content')
     <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div class="d-flex gap-2 align-items-center">
-                <form method="GET" class="d-flex gap-2">
+                <form method="GET" class="d-flex gap-2 flex-wrap" id="invoiceFilters">
+                    <div class="search-field">
+                        <i class="bi bi-search"></i>
+                        <input type="search" name="search" value="{{ request('search') }}" class="form-control form-control-sm"
+                               placeholder="ابحث باسم العميل أو رقم الفاتورة..." autocomplete="off" aria-label="بحث في الفواتير">
+                        @if(request('search'))
+                            <a href="{{ request()->fullUrlWithQuery(['search' => null, 'page' => null]) }}" class="search-clear" aria-label="مسح البحث"><i class="bi bi-x-circle-fill"></i></a>
+                        @endif
+                    </div>
                     <select name="status" class="form-select form-select-sm" style="width: 150px" onchange="this.form.submit()">
                         <option value="">كل الحالات</option>
                         <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>نشطة</option>
@@ -54,9 +62,9 @@
                                     </a>
                                 </td>
                                 <td>{{ $invoice->invoice_date->format('Y-m-d') }}</td>
-                                <td>{{ number_format($invoice->subtotal, 2) }}</td>
-                                <td>{{ number_format($invoice->down_payment, 2) }}</td>
-                                <td class="text-danger fw-bold">{{ number_format($invoice->remaining, 2) }}</td>
+                                <td>{{ money($invoice->subtotal) }}</td>
+                                <td>{{ money($invoice->down_payment) }}</td>
+                                <td class="text-danger fw-bold">{{ money($invoice->remaining) }}</td>
                                 <td>
                                     @if($invoice->status === 'paid')
                                         <span class="badge bg-success">مدفوعة</span>
@@ -68,6 +76,11 @@
                                 </td>
                                 <td>
                                     <div class="d-flex gap-1">
+                                        @if($invoice->share_token)
+                                            <a href="{{ route('invoice.public', $invoice->share_token) }}" target="_blank" class="btn btn-sm btn-success" title="ابعت الفاتورة للعميل كصورة">
+                                                <i class="bi bi-whatsapp"></i>
+                                            </a>
+                                        @endif
                                         <a href="{{ route('workshop.customers.show', $invoice->customer) }}" class="btn btn-sm btn-outline-primary">
                                             <i class="bi bi-eye"></i>
                                         </a>
@@ -87,10 +100,17 @@
                             <tr>
                                 <td colspan="8" class="text-center text-muted py-4">
                                     <i class="bi bi-file-earmark-x fs-1"></i>
-                                    <p class="mt-2">لا توجد فواتير بعد</p>
-                                    <a href="{{ route('workshop.invoices.create') }}" class="btn btn-primary btn-sm">
-                                        <i class="bi bi-plus-circle"></i> إنشاء فاتورة
-                                    </a>
+                                    @if(request()->anyFilled(['search', 'status', 'customer_id']))
+                                        <p class="mt-2 mb-1">مفيش فواتير مطابقة{{ request('search') ? ' لـ "' . request('search') . '"' : '' }}</p>
+                                        <a href="{{ route('workshop.invoices.index') }}" class="btn btn-outline-secondary btn-sm mt-1">
+                                            <i class="bi bi-arrow-counterclockwise"></i> عرض كل الفواتير
+                                        </a>
+                                    @else
+                                        <p class="mt-2">لا توجد فواتير بعد</p>
+                                        <a href="{{ route('workshop.invoices.create') }}" class="btn btn-primary btn-sm">
+                                            <i class="bi bi-plus-circle"></i> إنشاء فاتورة
+                                        </a>
+                                    @endif
                                 </td>
                             </tr>
                         @endforelse
@@ -103,4 +123,21 @@
     <div class="mt-3">
         {{ $invoices->withQueryString()->links() }}
     </div>
+@endsection
+
+@section('scripts')
+    <script>
+        // Search as you type (after a short pause), keeping the other filters.
+        (function () {
+            const form = document.getElementById('invoiceFilters');
+            const input = form?.querySelector('input[name=search]');
+            if (!input) return;
+            let timer;
+            input.addEventListener('input', () => {
+                clearTimeout(timer);
+                timer = setTimeout(() => form.submit(), 500);
+            });
+            if (input.value) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+        })();
+    </script>
 @endsection

@@ -8,11 +8,21 @@ use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $products = Product::where('branch_id', session('active_branch_id'))
-            ->latest()
-            ->paginate(15);
+        $query = Product::where('branch_id', session('active_branch_id'));
+
+        // Free-text search: product name, code (SKU) or description.
+        if ($request->filled('search')) {
+            $term = '%' . mb_strtolower(trim($request->search)) . '%';
+            $query->where(function ($q) use ($term) {
+                $q->whereRaw('LOWER(name) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(sku) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(description) LIKE ?', [$term]);
+            });
+        }
+
+        $products = $query->latest()->paginate(15)->withQueryString();
 
         return view('workshop.products.index', compact('products'));
     }
@@ -57,7 +67,37 @@ class ProductController extends Controller
         $this->authorizeProduct($product);
         $product->load('invoiceItems.invoice.customer');
 
-        return view('workshop.products.show', compact('product'));
+        // One row per invoice (an invoice can hold the product on several lines).
+        $invoices = $product->invoiceItems
+            ->filter(fn ($item) => $item->invoice)
+            ->groupBy('invoice_id')
+            ->map(fn ($items) => (object) [
+                'invoice' => $items->first()->invoice,
+                'quantity' => $items->sum('quantity'),
+                'amount' => $items->sum('line_total'),
+            ])
+            ->sortByDesc(fn ($row) => $row->invoice->invoice_date . $row->invoice->id)
+            ->values();
+
+        $sales = [
+            'quantity' => $invoices->sum('quantity'),
+            'amount' => $invoices->sum('amount'),
+            'invoices' => $invoices->count(),
+        ];
+
+        // Latest movements with the stock balance right after each one (walk back from the current stock).
+        $movements = collect();
+        if ($product->track_stock) {
+            $balance = (int) $product->stock_quantity;
+            $movements = $product->stockMovements()->latest()->latest('id')->take(20)->get()
+                ->map(function ($m) use (&$balance) {
+                    $m->balance_after = $balance;
+                    $balance -= $m->type === 'in' ? $m->quantity : -$m->quantity;
+                    return $m;
+                });
+        }
+
+        return view('workshop.products.show', compact('product', 'invoices', 'sales', 'movements'));
     }
 
     public function edit(Product $product)
@@ -115,8 +155,16 @@ class ProductController extends Controller
             $validated['notes'] ?? null
         );
 
+        $message = 'تم إضافة ' . $validated['quantity'] . ' وحدة لمخزون ' . $product->name
+            . ' (المخزون الحالي: ' . $product->fresh()->stock_quantity . ')';
+
+        // Added from the products list: go back there (keeps search and page).
+        if ($request->boolean('return_back')) {
+            return back()->with('success', $message);
+        }
+
         return redirect()->route('workshop.products.show', $product)
-            ->with('success', 'تم إضافة ' . $validated['quantity'] . ' وحدة للمخزون');
+            ->with('success', $message);
     }
 
     private function authorizeProduct(Product $product): void

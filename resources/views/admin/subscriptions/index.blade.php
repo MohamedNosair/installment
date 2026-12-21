@@ -37,7 +37,7 @@
                                         {{ $subscription->user->shop_name }}
                                     </a>
                                 </td>
-                                <td>{{ number_format($subscription->amount, 2) }}</td>
+                                <td>{{ money($subscription->amount) }}</td>
                                 <td>{{ $subscription->start_date->format('Y-m-d') }}</td>
                                 <td>{{ $subscription->end_date->format('Y-m-d') }}</td>
                                 <td>{{ $subscription->payment_method === 'manual' ? 'يدوي' : 'إلكتروني' }}</td>

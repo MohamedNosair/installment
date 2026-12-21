@@ -31,7 +31,7 @@
                             <tr>
                                 <td>{{ $plan->id }}</td>
                                 <td class="fw-semibold">{{ $plan->name }}</td>
-                                <td>{{ number_format($plan->price, 2) }}</td>
+                                <td>{{ money($plan->price) }}</td>
                                 <td>{{ $plan->duration_days }}</td>
                                 <td>{{ Str::limit($plan->description, 50) ?? '-' }}</td>
                                 <td>

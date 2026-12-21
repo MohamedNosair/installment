@@ -42,7 +42,15 @@ class CustomerController extends Controller
         $validated['branch_id'] = session('active_branch_id');
         $validated['share_token'] = Str::random(24);
 
-        Customer::create($validated);
+        $customer = Customer::create($validated);
+
+        // Added from the invoice page (quick-add modal): hand the new customer back so the invoice can carry on.
+        if ($request->wantsJson()) {
+            return response()->json([
+                'customer' => $customer->only(['id', 'name', 'phone', 'address']),
+                'message' => 'تم إضافة العميل ' . $customer->name,
+            ], 201);
+        }
 
         return redirect()->route('workshop.customers.index')
             ->with('success', 'تم إضافة العميل بنجاح');

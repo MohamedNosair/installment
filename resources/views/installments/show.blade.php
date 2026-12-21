@@ -24,19 +24,19 @@
                         </tr>
                         <tr>
                             <th class="text-muted">المبلغ الكلي</th>
-                            <td>{{ number_format($installment->total_amount, 2) }}</td>
+                            <td>{{ money($installment->total_amount) }}</td>
                         </tr>
                         <tr>
                             <th class="text-muted">قيمة القسط</th>
-                            <td>{{ number_format($installment->installment_amount, 2) }}</td>
+                            <td>{{ money($installment->installment_amount) }}</td>
                         </tr>
                         <tr>
                             <th class="text-muted">المدفوع</th>
-                            <td class="text-success fw-bold">{{ number_format($installment->paid_amount, 2) }}</td>
+                            <td class="text-success fw-bold">{{ money($installment->paid_amount) }}</td>
                         </tr>
                         <tr>
                             <th class="text-muted">المتبقي</th>
-                            <td class="text-danger fw-bold">{{ number_format($installment->total_amount - $installment->paid_amount, 2) }}</td>
+                            <td class="text-danger fw-bold">{{ money($installment->total_amount - $installment->paid_amount) }}</td>
                         </tr>
                         <tr>
                             <th class="text-muted">تاريخ الاستحقاق</th>
@@ -103,7 +103,7 @@
                             <div class="mb-3">
                                 <label for="amount" class="form-label">المبلغ <span class="text-danger">*</span></label>
                                 <input type="number" step="0.01" max="{{ $installment->total_amount - $installment->paid_amount }}" class="form-control @error('amount') is-invalid @enderror" id="amount" name="amount" value="{{ old('amount') }}" required>
-                                <div class="form-text">المتبقي: {{ number_format($installment->total_amount - $installment->paid_amount, 2) }}</div>
+                                <div class="form-text">المتبقي: {{ money($installment->total_amount - $installment->paid_amount) }}</div>
                                 @error('amount')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
@@ -152,7 +152,7 @@
                                 @forelse($installment->payments as $payment)
                                     <tr>
                                         <td>{{ $loop->iteration }}</td>
-                                        <td class="text-success fw-bold">{{ number_format($payment->amount, 2) }}</td>
+                                        <td class="text-success fw-bold">{{ money($payment->amount) }}</td>
                                         <td>{{ $payment->payment_date->format('Y-m-d') }}</td>
                                         <td>{{ $payment->notes ?? '-' }}</td>
                                     </tr>

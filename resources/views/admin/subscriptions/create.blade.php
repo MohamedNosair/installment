@@ -31,7 +31,7 @@
                                 <option value="">اختر الخطة...</option>
                                 @foreach($plans as $plan)
                                     <option value="{{ $plan->id }}" {{ old('plan_id') == $plan->id ? 'selected' : '' }}>
-                                        {{ $plan->name }} - {{ number_format($plan->price, 2) }} ({{ $plan->duration_days }} يوم)
+                                        {{ $plan->name }} - {{ money($plan->price) }} ({{ $plan->duration_days }} يوم)
                                     </option>
                                 @endforeach
                             </select>

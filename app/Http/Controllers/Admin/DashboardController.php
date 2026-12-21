@@ -28,6 +28,28 @@ class DashboardController extends Controller
             ->take(10)
             ->get();
 
-        return view('admin.dashboard', compact('stats', 'recentWorkshops', 'pendingSubscriptions'));
+        // Last 6 months: paid subscription revenue and new workshop sign-ups.
+        $start = now()->startOfMonth()->subMonths(5);
+        $months = collect(range(0, 5))->map(fn ($i) => $start->copy()->addMonths($i));
+
+        $revenueByMonth = Subscription::where('status', 'paid')
+            ->where('created_at', '>=', $start)
+            ->get(['created_at', 'amount'])
+            ->groupBy(fn ($r) => $r->created_at->format('Y-m'))
+            ->map->sum('amount');
+
+        $signupsByMonth = User::where('role', 'workshop')
+            ->where('created_at', '>=', $start)
+            ->get(['created_at'])
+            ->groupBy(fn ($r) => $r->created_at->format('Y-m'))
+            ->map->count();
+
+        $chart = [
+            'labels' => $months->map(fn ($m) => $m->locale('ar')->translatedFormat('F'))->values(),
+            'revenue' => $months->map(fn ($m) => round((float) ($revenueByMonth[$m->format('Y-m')] ?? 0), 2))->values(),
+            'signups' => $months->map(fn ($m) => (int) ($signupsByMonth[$m->format('Y-m')] ?? 0))->values(),
+        ];
+
+        return view('admin.dashboard', compact('stats', 'recentWorkshops', 'pendingSubscriptions', 'chart'));
     }
 }

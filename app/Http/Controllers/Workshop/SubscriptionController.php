@@ -16,7 +16,42 @@ class SubscriptionController extends Controller
             ->latest()
             ->paginate(10);
 
-        return view('workshop.subscription.index', compact('user', 'subscriptions'));
+        $tz = 'Africa/Cairo';
+        $today = now($tz)->startOfDay();
+        $ends = $user->subscription_ends_at?->copy()->timezone($tz)->startOfDay();
+        $daysLeft = $user->subscriptionDaysLeft();
+
+        // Current period: from the latest paid subscription that has started, else from sign-up (trial).
+        $periodStart = Subscription::where('user_id', $user->id)->where('status', 'paid')
+            ->where('start_date', '<=', now())->latest('start_date')->value('start_date');
+        $periodStart = ($periodStart ? \Illuminate\Support\Carbon::parse($periodStart) : $user->created_at)
+            ->copy()->timezone($tz)->startOfDay();
+
+        $period = null;
+        if ($ends) {
+            $total = max((int) round($periodStart->diffInDays($ends)), 1);
+            $left = max(min($daysLeft, $total), 0);
+            $period = ['total' => $total, 'left' => $left, 'used' => $total - $left];
+        }
+
+        // Expiry reminders: when each one is due and whether it has been reached.
+        $reminders = collect(\App\Models\User::SUBSCRIPTION_REMINDER_DAYS)->map(fn ($d) => [
+            'days' => $d,
+            'date' => $ends?->copy()->subDays($d),
+            'reached' => $ends && $daysLeft !== null && $daysLeft <= $d,
+        ]);
+        $currentReminder = $user->subscriptionReminder();
+
+        $pendingRequest = Subscription::where('user_id', $user->id)->where('status', 'pending')->latest()->first();
+
+        $totals = [
+            'paid' => (float) Subscription::where('user_id', $user->id)->where('status', 'paid')->sum('amount'),
+            'count' => Subscription::where('user_id', $user->id)->count(),
+        ];
+
+        return view('workshop.subscription.index', compact(
+            'user', 'subscriptions', 'daysLeft', 'period', 'reminders', 'currentReminder', 'pendingRequest', 'totals'
+        ));
     }
 
     public function renew()

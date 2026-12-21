@@ -17,7 +17,7 @@
                                 ({{ $subscription->user->name }})
                             </td>
                         </tr>
-                        <tr><th class="text-muted">المبلغ</th><td>{{ number_format($subscription->amount, 2) }}</td></tr>
+                        <tr><th class="text-muted">المبلغ</th><td>{{ money($subscription->amount) }}</td></tr>
                         <tr><th class="text-muted">تاريخ البداية</th><td>{{ $subscription->start_date->format('Y-m-d') }}</td></tr>
                         <tr><th class="text-muted">تاريخ النهاية</th><td>{{ $subscription->end_date->format('Y-m-d') }}</td></tr>
                         <tr><th class="text-muted">طريقة الدفع</th><td>{{ $subscription->payment_method === 'manual' ? 'يدوي' : 'إلكتروني' }}</td></tr>

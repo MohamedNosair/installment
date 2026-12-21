@@ -33,13 +33,13 @@
                                 $totalPaidCalc = $customer->invoices->sum(fn($inv) => $inv->paid_amount);
                                 $totalRem = $totalInv - $totalPaidCalc;
                                 $waMsg = "كشف حساب: {$customer->name}\n"
-                                    . "إجمالي: " . number_format($totalInv, 2) . "\n"
-                                    . "المدفوع: " . number_format($totalPaidCalc, 2) . "\n"
-                                    . "المتبقي: " . number_format($totalRem, 2) . "\n\n"
+                                    . "إجمالي: " . money($totalInv) . "\n"
+                                    . "المدفوع: " . money($totalPaidCalc) . "\n"
+                                    . "المتبقي: " . money($totalRem) . "\n\n"
                                     . "لمشاهدة التفاصيل:\n{$statementUrl}";
                                 $waUrl = "https://wa.me/{$phone}?text=" . urlencode($waMsg);
                             @endphp
-                            <a href="{{ $waUrl }}" target="_blank" class="btn btn-success btn-sm">
+                            <a href="{{ $statementUrl }}" target="_blank" class="btn btn-success btn-sm" title="افتح كشف الحساب وابعته للعميل كصورة">
                                 <i class="bi bi-whatsapp"></i> كشف حساب
                             </a>
                         @endif
@@ -59,7 +59,7 @@
                     </div>
                     <div class="card-body">
                         <div class="alert alert-light border mb-3 py-2 text-center">
-                            المتبقي: <strong class="text-danger">{{ number_format($totalRemainingAll, 2) }}</strong>
+                            المتبقي: <strong class="text-danger">{{ money($totalRemainingAll) }}</strong>
                         </div>
 
                         <form action="{{ route('workshop.payments.store') }}" method="POST">
@@ -102,6 +102,44 @@
                     ->flatMap(fn($inst) => $inst->payments)
                     ->sortByDesc('payment_date');
             @endphp
+            {{-- ملخص حساب العميل --}}
+            @php
+                $invTotal = $customer->invoices->sum('subtotal');
+                $invPaid = $customer->invoices->sum(fn($inv) => $inv->down_payment + $inv->paid_amount);
+                $invRemaining = $customer->invoices->sum(fn($inv) => $inv->remaining);
+                $paidPct = $invTotal > 0 ? round($invPaid / $invTotal * 100) : 0;
+            @endphp
+            @if($customer->invoices->count() > 0)
+                <div class="card mb-3">
+                    <div class="card-header"><h6 class="mb-0">ملخص حساب العميل</h6><div class="text-muted small fw-normal">المدفوع والمتبقي من كل فواتيره</div></div>
+                    <div class="card-body">
+                        <div class="donut-summary">
+                            <div class="donut-wrap">
+                                <canvas id="paidDonut" role="img" aria-label="المدفوع {{ money($invPaid) }} والمتبقي {{ money($invRemaining) }}"></canvas>
+                                <div class="donut-center">
+                                    <div class="donut-value">{{ $paidPct }}<span>%</span></div>
+                                    <div class="donut-label">نسبة السداد</div>
+                                </div>
+                            </div>
+                            <div class="donut-legend">
+                                <div class="legend-row">
+                                    <span class="legend-key"><span class="dot" style="background:#257de0"></span> المدفوع</span>
+                                    <span class="legend-val">{{ money($invPaid) }}</span>
+                                </div>
+                                <div class="legend-row">
+                                    <span class="legend-key"><span class="dot" style="background:#f47230"></span> المتبقي</span>
+                                    <span class="legend-val">{{ money($invRemaining) }}</span>
+                                </div>
+                                <div class="legend-row legend-total">
+                                    <span class="legend-key">الإجمالي</span>
+                                    <span class="legend-val">{{ money($invTotal) }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             {{-- فواتير العميل --}}
             <div class="card border-0 shadow-sm mb-3">
                 <div class="card-header bg-white d-flex justify-content-between align-items-center">
@@ -135,9 +173,9 @@
                                     <tr role="button" data-bs-toggle="modal" data-bs-target="#invoiceModal-{{ $invoice->id }}">
                                         <td class="fw-bold">{{ $invoice->invoice_number }}</td>
                                         <td>{{ $invoice->invoice_date->format('Y-m-d') }}</td>
-                                        <td>{{ number_format($invoice->subtotal, 2) }}</td>
-                                        <td class="text-success">{{ number_format($invoice->down_payment + $invoice->paid_amount, 2) }}</td>
-                                        <td class="text-danger fw-bold">{{ number_format($invoice->remaining, 2) }}</td>
+                                        <td>{{ money($invoice->subtotal) }}</td>
+                                        <td class="text-success">{{ money($invoice->down_payment + $invoice->paid_amount) }}</td>
+                                        <td class="text-danger fw-bold">{{ money($invoice->remaining) }}</td>
                                         <td>
                                             @if($invoice->status === 'paid')
                                                 <span class="badge bg-success">مدفوعة</span>
@@ -156,9 +194,9 @@
                                 <tfoot class="table-light">
                                     <tr class="fw-bold">
                                         <td colspan="2">الإجمالي</td>
-                                        <td>{{ number_format($customer->invoices->sum('subtotal'), 2) }}</td>
-                                        <td class="text-success">{{ number_format($customer->invoices->sum(fn($inv) => $inv->down_payment + $inv->paid_amount), 2) }}</td>
-                                        <td class="text-danger">{{ number_format($customer->invoices->sum(fn($inv) => $inv->remaining), 2) }}</td>
+                                        <td>{{ money($customer->invoices->sum('subtotal')) }}</td>
+                                        <td class="text-success">{{ money($customer->invoices->sum(fn($inv) => $inv->down_payment + $inv->paid_amount)) }}</td>
+                                        <td class="text-danger">{{ money($customer->invoices->sum(fn($inv) => $inv->remaining)) }}</td>
                                         <td></td>
                                     </tr>
                                 </tfoot>
@@ -196,7 +234,7 @@
                                         <tr>
                                             <td>{{ $loop->iteration }}</td>
                                             <td>{{ $payment->payment_date->format('Y-m-d') }}</td>
-                                            <td class="text-success fw-bold">{{ number_format($payment->amount, 2) }}</td>
+                                            <td class="text-success fw-bold">{{ money($payment->amount) }}</td>
                                             <td class="text-muted">{{ $payment->notes ?? '-' }}</td>
                                         </tr>
                                     @endforeach
@@ -204,7 +242,7 @@
                                 <tfoot class="table-light">
                                     <tr class="fw-bold">
                                         <td colspan="2">الإجمالي</td>
-                                        <td class="text-success">{{ number_format($payments->sum('amount'), 2) }}</td>
+                                        <td class="text-success">{{ money($payments->sum('amount')) }}</td>
                                         <td></td>
                                     </tr>
                                 </tfoot>
@@ -242,21 +280,21 @@
                                         <tr>
                                             <td>{{ $loop->iteration }}</td>
                                             <td>{{ $item->product_name }}</td>
-                                            <td>{{ number_format($item->unit_price, 2) }}</td>
+                                            <td>{{ money($item->unit_price) }}</td>
                                             <td>{{ $item->quantity }}</td>
-                                            <td class="fw-bold">{{ number_format($item->line_total, 2) }}</td>
+                                            <td class="fw-bold">{{ money($item->line_total) }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>
                                 <tfoot class="table-light">
                                     <tr class="fw-bold">
                                         <td colspan="4">المجموع</td>
-                                        <td>{{ number_format($invoice->subtotal, 2) }}</td>
+                                        <td>{{ money($invoice->subtotal) }}</td>
                                     </tr>
                                     @if($invoice->down_payment > 0)
                                         <tr>
                                             <td colspan="4">المقدم</td>
-                                            <td class="text-success">{{ number_format($invoice->down_payment, 2) }}</td>
+                                            <td class="text-success">{{ money($invoice->down_payment) }}</td>
                                         </tr>
                                     @endif
                                 </tfoot>
@@ -266,8 +304,8 @@
                     <div class="modal-footer justify-content-between">
                         <div>
                             @if($invoice->share_token)
-                                <a href="{{ route('invoice.public', $invoice->share_token) }}" target="_blank" class="btn btn-sm btn-outline-secondary">
-                                    <i class="bi bi-link-45deg"></i> الصفحة العامة
+                                <a href="{{ route('invoice.public', $invoice->share_token) }}" target="_blank" class="btn btn-sm btn-success">
+                                    <i class="bi bi-whatsapp"></i> ابعت للعميل كصورة
                                 </a>
                             @endif
                         </div>
@@ -277,4 +315,20 @@
             </div>
         </div>
     @endforeach
+@endsection
+
+@section('scripts')
+    @if($customer->invoices->count() > 0)
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+        <script src="{{ asset('js/charts.js') }}?v=6"></script>
+        <script>
+            renderDonutChart('paidDonut', {
+                money: true,
+                slices: [
+                    { label: 'المدفوع', value: {{ round((float) $invPaid, 2) }}, color: '#257de0' },
+                    { label: 'المتبقي', value: {{ round((float) $invRemaining, 2) }}, color: '#f47230' },
+                ],
+            });
+        </script>
+    @endif
 @endsection

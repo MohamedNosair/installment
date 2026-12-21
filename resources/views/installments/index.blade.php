@@ -56,10 +56,10 @@
                                         {{ $installment->customer->name }}
                                     </a>
                                 </td>
-                                <td>{{ number_format($installment->total_amount, 2) }}</td>
-                                <td>{{ number_format($installment->installment_amount, 2) }}</td>
-                                <td class="text-success">{{ number_format($installment->paid_amount, 2) }}</td>
-                                <td class="text-danger">{{ number_format($installment->total_amount - $installment->paid_amount, 2) }}</td>
+                                <td>{{ money($installment->total_amount) }}</td>
+                                <td>{{ money($installment->installment_amount) }}</td>
+                                <td class="text-success">{{ money($installment->paid_amount) }}</td>
+                                <td class="text-danger">{{ money($installment->total_amount - $installment->paid_amount) }}</td>
                                 <td>{{ $installment->due_date->format('Y-m-d') }}</td>
                                 <td>
                                     @if($installment->status === 'paid')

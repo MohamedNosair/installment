@@ -12,6 +12,8 @@ class BranchController extends Controller
     {
         $branches = Branch::where('user_id', auth()->id())
             ->withCount(['customers', 'products', 'invoices'])
+            ->withSum('invoices', 'subtotal')
+            ->orderBy('created_at')
             ->get();
 
         $activeBranchId = session('active_branch_id');

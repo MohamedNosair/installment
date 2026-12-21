@@ -67,8 +67,13 @@
             .main-content { margin-right: 0; }
         }
     </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="{{ asset('css/theme.css') }}?v=9" rel="stylesheet">
 </head>
 <body>
+    <button type="button" class="sidebar-toggle" aria-label="القائمة" onclick="document.body.classList.toggle('sidebar-open')"><i class="bi bi-list"></i></button>
+    <div class="sidebar-backdrop" onclick="document.body.classList.remove('sidebar-open')"></div>
     <!-- Sidebar -->
     <nav class="sidebar">
         <div class="sidebar-brand">
@@ -113,34 +118,23 @@
             <div>
                 @yield('page-title')
             </div>
-            <div class="text-muted">
-                <i class="bi bi-person-circle"></i> {{ Auth::user()->name }}
+            <div class="d-flex align-items-center gap-2 header-actions">
+                @yield('page-actions')
+                <div class="user-chip">
+                    <span class="avatar">{{ mb_substr(Auth::user()->name, 0, 1) }}</span>
+                    <span class="d-none d-md-inline">{{ Auth::user()->name }}</span>
+                </div>
             </div>
         </div>
 
         <!-- Flash Messages -->
-        @if(session('success'))
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                <i class="bi bi-check-circle"></i> {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        @endif
-
-        @if($errors->any())
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                <ul class="mb-0">
-                    @foreach($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        @endif
+        @include('partials.notifications')
 
         @yield('content')
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ asset('js/loading.js') }}?v=1"></script>
     @yield('scripts')
 </body>
 </html>

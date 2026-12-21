@@ -10,8 +10,11 @@
         body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; }
         .auth-card { border: none; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
     </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="{{ asset('css/theme.css') }}?v=9" rel="stylesheet">
 </head>
-<body>
+<body class="auth-page">
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-md-5">
@@ -70,5 +73,6 @@
         </div>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ asset('js/loading.js') }}?v=1"></script>
 </body>
 </html>

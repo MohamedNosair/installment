@@ -36,6 +36,15 @@ class DashboardController extends Controller
             ->take(10)
             ->get();
 
-        return view('workshop.dashboard', compact('stats', 'activeInvoices', 'recentInvoices'));
+        $statusCounts = Invoice::where('branch_id', $branchId)
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $stats['collection_rate'] = $stats['total_amount'] > 0
+            ? round($stats['paid_amount'] / $stats['total_amount'] * 100)
+            : 0;
+
+        return view('workshop.dashboard', compact('stats', 'activeInvoices', 'recentInvoices', 'statusCounts'));
     }
 }

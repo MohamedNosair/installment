@@ -1,12 +1,21 @@
 @extends('layouts.admin')
 
 @section('page-title')
-    <h4 class="mb-0"><i class="bi bi-speedometer2"></i> لوحة تحكم الأدمن</h4>
+    <div class="page-heading">
+        <h4 class="mb-0">لوحة تحكم الأدمن</h4>
+        <div class="text-muted small mt-1">{{ now('Africa/Cairo')->locale('ar')->translatedFormat('l، j F Y') }} · نظرة عامة على النظام</div>
+    </div>
+@endsection
+
+@section('page-actions')
+    @if(Route::has('admin.workshops.create'))
+        <a href="{{ route('admin.workshops.create') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> ورشة جديدة</a>
+    @endif
 @endsection
 
 @section('content')
     <div class="row g-3 mb-4">
-        <div class="col-md-3">
+        <div class="col-6 col-xl-3">
             <div class="card stat-card">
                 <div class="card-body d-flex align-items-center">
                     <div class="stat-icon bg-primary bg-opacity-10 text-primary me-3">
@@ -19,7 +28,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-6 col-xl-3">
             <div class="card stat-card">
                 <div class="card-body d-flex align-items-center">
                     <div class="stat-icon bg-success bg-opacity-10 text-success me-3">
@@ -32,7 +41,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-6 col-xl-3">
             <div class="card stat-card">
                 <div class="card-body d-flex align-items-center">
                     <div class="stat-icon bg-info bg-opacity-10 text-info me-3">
@@ -40,12 +49,12 @@
                     </div>
                     <div>
                         <div class="text-muted small">إجمالي الإيرادات</div>
-                        <div class="fs-4 fw-bold">{{ number_format($stats['total_revenue'], 2) }}</div>
+                        <div class="fs-4 fw-bold">{{ money($stats['total_revenue']) }}</div>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-6 col-xl-3">
             <div class="card stat-card">
                 <div class="card-body d-flex align-items-center">
                     <div class="stat-icon bg-warning bg-opacity-10 text-warning me-3">
@@ -57,6 +66,38 @@
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header"><h6 class="mb-0">إيرادات الاشتراكات</h6><div class="text-muted small fw-normal">اشتراكات مدفوعة، آخر 6 شهور، بالجنيه</div></div>
+                <div class="card-body">
+                    <div class="chart-box"><canvas id="revenueChart" role="img" aria-label="رسم بياني لإيرادات الاشتراكات"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header"><h6 class="mb-0">ورش جديدة</h6><div class="text-muted small fw-normal">عدد التسجيلات، آخر 6 شهور</div></div>
+                <div class="card-body">
+                    <div class="chart-box"><canvas id="signupsChart" role="img" aria-label="رسم بياني لتسجيلات الورش الجديدة"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12">
+            <details class="chart-table">
+                <summary><i class="bi bi-table"></i> عرض بيانات الرسومات كجدول</summary>
+                <table class="table table-sm mt-2 bg-white">
+                    <thead><tr><th>الشهر</th><th>الإيرادات</th><th>ورش جديدة</th></tr></thead>
+                    <tbody>
+                        @foreach($chart['labels'] as $i => $label)
+                            <tr><td>{{ $label }}</td><td>{{ money($chart['revenue'][$i]) }}</td><td>{{ $chart['signups'][$i] }}</td></tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </details>
         </div>
     </div>
 
@@ -139,7 +180,7 @@
                                     @foreach($pendingSubscriptions as $subscription)
                                         <tr>
                                             <td>{{ $subscription->user->shop_name }}</td>
-                                            <td>{{ number_format($subscription->amount, 2) }}</td>
+                                            <td>{{ money($subscription->amount) }}</td>
                                             <td>{{ $subscription->created_at->format('Y-m-d') }}</td>
                                             <td>
                                                 <a href="{{ route('admin.subscriptions.show', $subscription) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
@@ -159,4 +200,16 @@
             </div>
         </div>
     </div>
+@endsection
+
+@section('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+    <script src="{{ asset('js/charts.js') }}?v=6"></script>
+    <script>
+        renderBarChart('revenueChart', { labels: @json($chart['labels']), money: true,
+            emptyText: 'لا توجد اشتراكات مدفوعة في آخر 6 شهور',
+            datasets: [{ label: 'الإيرادات', data: @json($chart['revenue']), color: '#257de0' }] });
+        renderBarChart('signupsChart', { labels: @json($chart['labels']), money: false,
+            datasets: [{ label: 'ورش جديدة', data: @json($chart['signups']), color: '#257de0' }] });
+    </script>
 @endsection

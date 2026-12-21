@@ -15,7 +15,7 @@
                                 <div class="card-body text-center">
                                     <h5 class="card-title">{{ $plan->name }}</h5>
                                     <div class="my-3">
-                                        <span class="fs-2 fw-bold text-primary">{{ number_format($plan->price, 2) }}</span>
+                                        <span class="fs-2 fw-bold text-primary">{{ money($plan->price) }}</span>
                                         <span class="text-muted">/ {{ $plan->duration_days }} يوم</span>
                                     </div>
                                     @if($plan->description)

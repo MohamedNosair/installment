@@ -29,6 +29,17 @@ class InvoiceController extends Controller
             $query->where('customer_id', $request->customer_id);
         }
 
+        // Free-text search: customer name or phone, or invoice number.
+        if ($request->filled('search')) {
+            $term = '%' . mb_strtolower(trim($request->search)) . '%';
+            $query->where(function ($q) use ($term) {
+                $q->whereRaw('LOWER(invoice_number) LIKE ?', [$term])
+                    ->orWhereHas('customer', fn ($c) => $c
+                        ->whereRaw('LOWER(name) LIKE ?', [$term])
+                        ->orWhere('phone', 'like', $term));
+            });
+        }
+
         $invoices = $query->latest()->paginate(15);
         $customers = Customer::where('branch_id', $branchId)->orderBy('name')->get();
 

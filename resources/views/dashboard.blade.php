@@ -28,7 +28,7 @@
                     </div>
                     <div>
                         <div class="text-muted small">إجمالي الأقساط</div>
-                        <div class="fs-4 fw-bold">{{ number_format($stats['total_amount'], 2) }}</div>
+                        <div class="fs-4 fw-bold">{{ money($stats['total_amount']) }}</div>
                     </div>
                 </div>
             </div>
@@ -41,7 +41,7 @@
                     </div>
                     <div>
                         <div class="text-muted small">المحصّل</div>
-                        <div class="fs-4 fw-bold">{{ number_format($stats['paid_amount'], 2) }}</div>
+                        <div class="fs-4 fw-bold">{{ money($stats['paid_amount']) }}</div>
                     </div>
                 </div>
             </div>
@@ -54,7 +54,7 @@
                     </div>
                     <div>
                         <div class="text-muted small">المتبقي</div>
-                        <div class="fs-4 fw-bold">{{ number_format($stats['remaining_amount'], 2) }}</div>
+                        <div class="fs-4 fw-bold">{{ money($stats['remaining_amount']) }}</div>
                     </div>
                 </div>
             </div>
@@ -84,7 +84,7 @@
                                     @foreach($overdueInstallments as $installment)
                                         <tr>
                                             <td>{{ $installment->customer->name }}</td>
-                                            <td>{{ number_format($installment->total_amount - $installment->paid_amount, 2) }}</td>
+                                            <td>{{ money($installment->total_amount - $installment->paid_amount) }}</td>
                                             <td><span class="text-danger">{{ $installment->due_date->format('Y-m-d') }}</span></td>
                                             <td>
                                                 <a href="{{ route('installments.show', $installment) }}" class="btn btn-sm btn-outline-primary">
@@ -128,7 +128,7 @@
                                     @foreach($recentInstallments as $installment)
                                         <tr>
                                             <td>{{ $installment->customer->name }}</td>
-                                            <td>{{ number_format($installment->total_amount, 2) }}</td>
+                                            <td>{{ money($installment->total_amount) }}</td>
                                             <td>
                                                 @if($installment->status === 'paid')
                                                     <span class="badge bg-success">مدفوع</span>
