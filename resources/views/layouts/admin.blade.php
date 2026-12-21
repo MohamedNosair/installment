@@ -70,7 +70,7 @@
     </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="{{ asset('css/theme.css') }}?v=9" rel="stylesheet">
+    <link href="{{ asset('css/theme.css') }}?v=13" rel="stylesheet">
 </head>
 <body>
     <button type="button" class="sidebar-toggle" aria-label="القائمة" onclick="document.body.classList.toggle('sidebar-open')"><i class="bi bi-list"></i></button>
@@ -137,7 +137,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="{{ asset('js/loading.js') }}?v=1"></script>
+    <script src="{{ asset('js/loading.js') }}?v=3"></script>
     @yield('scripts')
 </body>
 </html>
